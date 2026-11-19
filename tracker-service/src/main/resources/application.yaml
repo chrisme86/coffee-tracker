@@ -1,0 +1,25 @@
+# defaults for local development (infrastructure from docker-compose.yml);
+# override via environment, e.g. SPRING_DATASOURCE_URL
+server:
+  port: 8100
+spring:
+  application:
+    name: tracker-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tracker
+    username: coffee
+    password: coffee
+  jpa:
+    # no lazy loading in the web layer, DB access stays in services
+    open-in-view: false
+  rabbitmq:
+    host: localhost
+    # host port of the container, see docker-compose.yml
+    port: 5673
+    username: coffee
+    password: coffee
+management:
+  endpoint:
+    health:
+      # shows the db and rabbit components in /actuator/health
+      show-details: always

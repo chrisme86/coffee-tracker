@@ -1,0 +1,53 @@
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.cmiethling.coffeetracker</groupId>
+    <artifactId>coffee-tracker</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>Coffee Tracker</name>
+    <description>Aggregator that builds all modules and parent that defines versions and common dependencies.</description>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+
+    <properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- security overrides of versions managed by Spring Boot 4.1.2; remove once Boot ships fixed versions -->
+        <!-- WS-2026-0188 (fixed in 1.6.6, no 1.5.x fix) -->
+        <logback.version>1.6.8</logback.version>
+        <!-- CVE-2026-110879 (fixed in 3.1.8) -->
+        <jackson-bom.version>3.1.8</jackson-bom.version>
+        <!-- CVE-2026-63337 and further client CVEs (fixed in 5.33.0 and later) -->
+        <rabbit-amqp-client.version>5.38.0</rabbit-amqp-client.version>
+        <!-- WS-2026-0284, WS-2026-0293 to 0295 (fixed in 4.2.20.Final) -->
+        <netty.version>4.2.21.Final</netty.version>
+    </properties>
+
+    <!-- all modules are built with this reactor -->
+    <modules>
+        <module>tracker-service</module>
+        <module>notification-service</module>
+    </modules>
+
+    <dependencies>
+        <!-- every service gets REST and health endpoints -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

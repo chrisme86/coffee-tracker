@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: coffee
+      # first database; the notification database is created by init.sql
+      POSTGRES_DB: tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      # runs only on the first start with an empty volume
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "coffee", "-d", "tracker"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4.4-management
+    environment:
+      # own user, the default guest user may only connect from localhost inside the container
+      RABBITMQ_DEFAULT_USER: coffee
+      RABBITMQ_DEFAULT_PASS: coffee
+    ports:
+      # host ports shifted by one to avoid clashes with a locally installed RabbitMQ
+      - "5673:5672"     # AMQP
+      - "15673:15672"   # management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
