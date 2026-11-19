@@ -8,7 +8,7 @@
     <packaging>pom</packaging>
 
     <name>Coffee Tracker</name>
-    <description>Aggregator that builds all modules and parent that defines versions and common dependencies.</description>
+    <description>Aggregator that builds all modules and parent that defines versions of dependencies and plugins.</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -30,24 +30,99 @@
         <rabbit-amqp-client.version>5.38.0</rabbit-amqp-client.version>
         <!-- WS-2026-0284, WS-2026-0293 to 0295 (fixed in 4.2.20.Final) -->
         <netty.version>4.2.21.Final</netty.version>
+
+        <!-- OpenAPI -->
+        <springdoc.version>3.2.0</springdoc.version>
+        <openapi-generator.version>7.27.0</openapi-generator.version>
+
+        <!-- null safety: JSpecify annotations, checked at compile time by NullAway (Error Prone plugin) -->
+        <jspecify.version>1.0.1</jspecify.version>
+        <error-prone.version>2.53.0</error-prone.version>
+        <nullaway.version>0.14.4</nullaway.version>
     </properties>
 
     <!-- all modules are built with this reactor -->
     <modules>
+        <module>tracker-api</module>
         <module>tracker-service</module>
         <module>notification-service</module>
     </modules>
 
+    <dependencyManagement>
+        <dependencies>
+            <!-- own modules, used by the services -->
+            <dependency>
+                <groupId>com.cmiethling.coffeetracker</groupId>
+                <artifactId>tracker-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- Swagger UI and annotations of the generated interfaces -->
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
-        <!-- every service gets REST and health endpoints -->
+        <!-- @NullMarked, @Nullable in every module, NullAway below checks them -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.openapitools</groupId>
+                    <artifactId>openapi-generator-maven-plugin</artifactId>
+                    <version>${openapi-generator.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <!-- NullAway fails the build if null can reach a place that is not @Nullable -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-XDcompilePolicy=simple</arg>
+                        <arg>--should-stop=ifError=FLOW</arg>
+                        <!-- needed for JSpecify mode on JDK 21 -->
+                        <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                        <!-- only NullAway, all other Error Prone checks off; only @NullMarked code is checked, so generated code is skipped -->
+                        <arg>
+                            -Xplugin:ErrorProne
+                            -XepDisableAllChecks
+                            -Xep:NullAway:ERROR
+                            -XepOpt:NullAway:OnlyNullMarked=true
+                            -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract
+                            -XepOpt:NullAway:JSpecifyMode=true
+                            -XepExcludedPaths:.*/target/generated-sources/.*
+                        </arg>
+                    </compilerArgs>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.errorprone</groupId>
+                            <artifactId>error_prone_core</artifactId>
+                            <version>${error-prone.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.uber.nullaway</groupId>
+                            <artifactId>nullaway</artifactId>
+                            <version>${nullaway.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>

@@ -23,3 +23,12 @@ management:
     health:
       # shows the db and rabbit components in /actuator/health
       show-details: always
+# API docs and Swagger UI (/swagger-ui.html), enabled explicitly; disable e.g. in production
+springdoc:
+  api-docs:
+    # also needed by Swagger UI for its configuration
+    enabled: true
+  swagger-ui:
+    enabled: true
+    # show the hand-written contract (API first), not the spec springdoc derives from the code
+    url: /openapi/tracker-api.yaml

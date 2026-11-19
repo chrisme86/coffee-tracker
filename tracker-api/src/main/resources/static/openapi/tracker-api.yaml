@@ -1,0 +1,458 @@
+openapi: 3.0.3
+info:
+  title: Coffee Tracker API
+  description: Office coffee fund - people book drinks and pay in, the balance is calculated from both.
+  version: 0.1.0
+
+servers:
+  # relative: requests go to the host that serves this spec (local, Docker, other port)
+  - url: /
+
+tags:
+  - name: persons
+    description: Persons who drink coffee, and their balance
+  - name: products
+    description: Drinks with their current price
+  - name: consumptions
+    description: Drinks booked by a person
+  - name: payments
+    description: Money paid into the coffee fund
+
+paths:
+  /persons:
+    get:
+      tags: [ persons ]
+      summary: List persons
+      operationId: listPersons
+      parameters:
+        - name: active
+          in: query
+          description: Only active (true) or only deactivated (false) persons; all if omitted
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Persons, ordered by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+    post:
+      tags: [ persons ]
+      summary: Add a person
+      operationId: createPerson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonRequest'
+      responses:
+        '201':
+          description: Person created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /persons/{personId}:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    get:
+      tags: [ persons ]
+      summary: Get a person
+      operationId: getPerson
+      responses:
+        '200':
+          description: The person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [ persons ]
+      summary: Deactivate a person (soft delete, bookings are kept)
+      operationId: deactivatePerson
+      responses:
+        '204':
+          description: Person deactivated
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /persons/{personId}/balance:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    get:
+      tags: [ persons ]
+      summary: Get the balance of a person (payments minus consumptions)
+      operationId: getBalance
+      responses:
+        '200':
+          description: The current balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Balance'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /persons/{personId}/consumptions:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    get:
+      tags: [ consumptions ]
+      summary: List the drinks of a person
+      operationId: listConsumptions
+      responses:
+        '200':
+          description: Consumptions, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Consumption'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [ consumptions ]
+      summary: Book a drink for a person at the current price
+      operationId: bookConsumption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsumptionRequest'
+      responses:
+        '201':
+          description: Drink booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consumption'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PersonInactive'
+
+  /persons/{personId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    get:
+      tags: [ payments ]
+      summary: List the payments of a person
+      operationId: listPayments
+      responses:
+        '200':
+          description: Payments, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [ payments ]
+      summary: Book a payment into the coffee fund
+      operationId: bookPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '201':
+          description: Payment booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PersonInactive'
+
+  /products:
+    get:
+      tags: [ products ]
+      summary: List products
+      operationId: listProducts
+      responses:
+        '200':
+          description: Products, ordered by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+    post:
+      tags: [ products ]
+      summary: Add a product
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /products/{productId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [ products ]
+      summary: Get a product
+      operationId: getProduct
+      responses:
+        '200':
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [ products ]
+      summary: Change name or price of a product (existing bookings keep their price)
+      operationId: updateProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    BadRequest:
+      description: Invalid request body or parameter
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Person or product not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PersonInactive:
+      description: The person is deactivated, no new bookings allowed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    # amounts are integer cents, never floating point
+    PersonRequest:
+      type: object
+      required: [ name ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Anna
+
+    Person:
+      type: object
+      required: [ id, name, active ]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Anna
+        active:
+          type: boolean
+          example: true
+
+    Balance:
+      type: object
+      required: [ personId, paidCents, consumedCents, balanceCents ]
+      properties:
+        personId:
+          type: integer
+          format: int64
+          example: 1
+        paidCents:
+          type: integer
+          description: Sum of all payments
+          example: 1000
+        consumedCents:
+          type: integer
+          description: Sum of all consumptions at their booked price
+          example: 1250
+        balanceCents:
+          type: integer
+          description: paidCents minus consumedCents, negative means debt
+          example: -250
+
+    ProductRequest:
+      type: object
+      required: [ name, priceCents ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Cappuccino
+        priceCents:
+          type: integer
+          minimum: 0
+          example: 50
+
+    Product:
+      type: object
+      required: [ id, name, priceCents ]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Cappuccino
+        priceCents:
+          type: integer
+          example: 50
+
+    ConsumptionRequest:
+      type: object
+      required: [ productId ]
+      properties:
+        productId:
+          type: integer
+          format: int64
+          example: 1
+
+    Consumption:
+      type: object
+      required: [ id, personId, productId, productName, priceCents, consumedAt ]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        personId:
+          type: integer
+          format: int64
+          example: 1
+        productId:
+          type: integer
+          format: int64
+          example: 1
+        productName:
+          type: string
+          example: Cappuccino
+        priceCents:
+          type: integer
+          description: Price at the time of booking
+          example: 50
+        consumedAt:
+          type: string
+          format: date-time
+
+    PaymentRequest:
+      type: object
+      required: [ amountCents ]
+      properties:
+        amountCents:
+          type: integer
+          minimum: 1
+          example: 1000
+
+    Payment:
+      type: object
+      required: [ id, personId, amountCents, paidAt ]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        personId:
+          type: integer
+          format: int64
+          example: 1
+        amountCents:
+          type: integer
+          example: 1000
+        paidAt:
+          type: string
+          format: date-time
+
+    # error body as sent by Spring's ProblemDetail (RFC 9457, media type application/problem+json)
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Conflict
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: Person 1 is deactivated
+        instance:
+          type: string
+          example: /persons/1/consumptions
