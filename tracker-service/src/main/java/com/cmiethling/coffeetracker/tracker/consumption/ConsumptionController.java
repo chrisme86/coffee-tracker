@@ -1,8 +1,8 @@
 package com.cmiethling.coffeetracker.tracker.consumption;
 
 import com.cmiethling.coffeetracker.api.ConsumptionsApi;
-import com.cmiethling.coffeetracker.api.model.Consumption;
-import com.cmiethling.coffeetracker.api.model.ConsumptionRequest;
+import com.cmiethling.coffeetracker.api.model.ConsumptionDto;
+import com.cmiethling.coffeetracker.api.model.ConsumptionRequestDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,12 +14,12 @@ import java.util.List;
 public class ConsumptionController implements ConsumptionsApi {
 
     @Override
-    public ResponseEntity<List<Consumption>> listConsumptions(final Long personId) {
+    public ResponseEntity<List<ConsumptionDto>> listConsumptions(final Long personId) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @Override
-    public ResponseEntity<Consumption> bookConsumption(final Long personId, final ConsumptionRequest consumptionRequest) {
+    public ResponseEntity<ConsumptionDto> bookConsumption(final Long personId, final ConsumptionRequestDto consumptionRequestDto) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

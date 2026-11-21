@@ -124,6 +124,7 @@
                             -XepOpt:NullAway:OnlyNullMarked=true
                             -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract
                             -XepOpt:NullAway:JSpecifyMode=true
+                            -XepOpt:NullAway:ExternalInitAnnotations=jakarta.persistence.Entity
                             -XepExcludedPaths:.*/target/generated-sources/.*
                         </arg>
                     </compilerArgs>

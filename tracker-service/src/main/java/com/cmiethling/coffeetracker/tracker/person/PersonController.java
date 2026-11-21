@@ -1,42 +1,52 @@
 package com.cmiethling.coffeetracker.tracker.person;
 
 import com.cmiethling.coffeetracker.api.PersonsApi;
-import com.cmiethling.coffeetracker.api.model.Balance;
-import com.cmiethling.coffeetracker.api.model.Person;
-import com.cmiethling.coffeetracker.api.model.PersonRequest;
+import com.cmiethling.coffeetracker.api.model.BalanceDto;
+import com.cmiethling.coffeetracker.api.model.PersonDto;
+import com.cmiethling.coffeetracker.api.model.PersonRequestDto;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
 // mapping and validation annotations are inherited from the generated interface
 @RestController
+@RequiredArgsConstructor
 public class PersonController implements PersonsApi {
 
+    private final PersonService personService;
+
     @Override
-    public ResponseEntity<List<Person>> listPersons(final @Nullable Boolean active) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<List<PersonDto>> listPersons(final @Nullable Boolean active) {
+        return ResponseEntity.ok(this.personService.list(active));
+    }
+
+    // 201 with Location header pointing to the new person
+    @Override
+    public ResponseEntity<PersonDto> createPerson(final PersonRequestDto personRequestDto) {
+        final var person = this.personService.create(personRequestDto.getName());
+        final var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(person.getId()).toUri();
+        return ResponseEntity.created(location).body(person);
     }
 
     @Override
-    public ResponseEntity<Person> createPerson(final PersonRequest personRequest) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    @Override
-    public ResponseEntity<Person> getPerson(final Long personId) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<PersonDto> getPerson(final Long personId) {
+        return ResponseEntity.ok(this.personService.get(personId));
     }
 
     @Override
     public ResponseEntity<Void> deactivatePerson(final Long personId) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        this.personService.deactivate(personId);
+        return ResponseEntity.noContent().build();
     }
 
+    // day 4
     @Override
-    public ResponseEntity<Balance> getBalance(final Long personId) {
+    public ResponseEntity<BalanceDto> getBalance(final Long personId) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

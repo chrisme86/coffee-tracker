@@ -12,6 +12,13 @@ spring:
   jpa:
     # no lazy loading in the web layer, DB access stays in services
     open-in-view: false
+    hibernate:
+      # Flyway owns the schema, Hibernate only checks that the entities match it
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      # errors as ProblemDetail (RFC 9457, application/problem+json)
+      enabled: true
   rabbitmq:
     host: localhost
     # host port of the container, see docker-compose.yml

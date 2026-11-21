@@ -44,6 +44,8 @@
                             <generatorName>spring</generatorName>
                             <apiPackage>com.cmiethling.coffeetracker.api</apiPackage>
                             <modelPackage>com.cmiethling.coffeetracker.api.model</modelPackage>
+                            <!-- PersonDto etc., so the JPA entities can keep the domain names (Person, Product) -->
+                            <modelNameSuffix>Dto</modelNameSuffix>
                             <generateApiTests>false</generateApiTests>
                             <generateModelTests>false</generateModelTests>
                             <!-- no ApiUtil helper, only needed by the default interface methods -->
