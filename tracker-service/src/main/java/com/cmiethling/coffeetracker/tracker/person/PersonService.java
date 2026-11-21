@@ -2,6 +2,7 @@ package com.cmiethling.coffeetracker.tracker.person;
 
 import com.cmiethling.coffeetracker.api.model.PersonDto;
 import com.cmiethling.coffeetracker.tracker.error.NotFoundException;
+import com.cmiethling.coffeetracker.tracker.error.PersonInactiveException;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,24 @@ public class PersonService {
     @Transactional
     public void deactivate(final long id) {
         find(id).deactivate();
+    }
+
+    // idempotent: an active person simply stays active
+    @Transactional
+    public void reactivate(final long id) {
+        find(id).reactivate();
+    }
+
+    // for other features: 404 if the person does not exist
+    public void requireExists(final long id) {
+        if (!this.personRepository.existsById(id)) throw new NotFoundException("Person", id);
+    }
+
+    // for bookings: 404 if unknown, 409 if deactivated
+    public void requireActive(final long id) {
+        if (!find(id).isActive()) {
+            throw new PersonInactiveException(id);
+        }
     }
 
     private Person find(final long id) {

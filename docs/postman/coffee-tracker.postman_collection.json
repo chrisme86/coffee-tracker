@@ -1,5 +1,6 @@
 {
   "info": {
+    "_postman_id": "704683af-792a-4bed-a8de-0869870809cb",
     "name": "Coffee Tracker",
     "description": "Requests for the tracker service. Run the folders in order (Collection Runner): created ids are stored in the collection variables personId and productId. Start PostgreSQL/RabbitMQ with docker compose and the tracker service on baseUrl first.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -643,11 +644,55 @@
               }
             }
           ]
+        },
+        {
+          "name": "Invalid amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/persons/{{personId}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "persons",
+                "{{personId}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountCents\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"field error for amountCents\", () => pm.expect(pm.response.json().errors[0].field).to.eql(\"amountCents\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "6 Deactivate",
+      "name": "6 Deactivate and reactivate",
       "item": [
         {
           "name": "Deactivate person",
@@ -744,6 +789,64 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate person",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/persons/{{personId}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "persons",
+                "{{personId}}",
+                "reactivate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get reactivated person",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/persons/{{personId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "persons",
+                "{{personId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"active\", () => pm.expect(pm.response.json().active).to.eql(true));"
                 ]
               }
             }
