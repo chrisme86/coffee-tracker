@@ -39,6 +39,11 @@
         <jspecify.version>1.0.1</jspecify.version>
         <error-prone.version>2.53.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
+
+        <!-- JVM options for the test JVMs of Surefire and Failsafe -->
+        <!-- Mockito as Java agent: self-attaching at runtime is deprecated since JDK 21; -Xshare:off avoids the CDS warning an agent causes -->
+        <!-- path built from known properties (mockito.version from the Boot parent), so ij can resolve it too -->
+        <test.jvm.args>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off</test.jvm.args>
     </properties>
 
     <!-- all modules are built with this reactor -->
@@ -116,7 +121,7 @@
                         <arg>--should-stop=ifError=FLOW</arg>
                         <!-- needed for JSpecify mode on JDK 21 -->
                         <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
-                        <!-- only NullAway, all other Error Prone checks off; only @NullMarked code is checked, so generated code is skipped -->
+                        <!-- only NullAway, all other Error Prone checks off; only @NullMarked code is checked, generated code and tests are skipped -->
                         <arg>
                             -Xplugin:ErrorProne
                             -XepDisableAllChecks
@@ -125,7 +130,7 @@
                             -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract
                             -XepOpt:NullAway:JSpecifyMode=true
                             -XepOpt:NullAway:ExternalInitAnnotations=jakarta.persistence.Entity
-                            -XepExcludedPaths:.*/target/generated-sources/.*
+                            -XepExcludedPaths:.*/(target/generated-sources|src/test/java)/.*
                         </arg>
                     </compilerArgs>
                     <annotationProcessorPaths>
