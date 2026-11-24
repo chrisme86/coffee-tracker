@@ -1,0 +1,88 @@
+# Coffee Tracker
+
+Backend for an office coffee fund: people take drinks, pay money into a shared cash box, and the service keeps track of who owes what.
+
+## The idea
+
+Many offices have a coffee machine paid for by everyone. Instead of a tally sheet next to the machine, each drink is booked through a REST API:
+
+- **Product:** something you can take, with a current price (Espresso 0.40 EUR, Cappuccino 0.60 EUR).
+- **Consumption:** "Anna took an Espresso at 08:15". It stores the product name and price at that moment, so later price changes don't alter old bookings.
+- **Payment:** "Anna put 10.00 EUR into the cash box".
+- **Balance:** all payments minus all consumptions of a person. It is calculated on every request, never stored.
+
+A negative balance means the person owes money to the fund, a positive one is credit.
+
+| Booking            | Amount    | Balance afterwards |
+|--------------------|-----------|--------------------|
+| Payment            | +10.00    | 10.00              |
+| Cappuccino         | -0.60     | 9.40               |
+| 17 more cappuccini | -10.20    | -0.80              |
+| more drinks ...    |           | below -5.00: warning |
+
+When a booking takes the balance below a threshold (default -5.00 EUR), the tracker sends a `BalanceLow` event, and the notification service reminds the person to pay.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[REST client / Swagger UI] --> T[tracker-service :8100]
+    T --> TDB[(PostgreSQL<br>tracker)]
+    T -- events --> X{{RabbitMQ<br>exchange coffee.events}}
+    X --> N[notification-service :8101]
+    N --> NDB[(PostgreSQL<br>notification)]
+```
+
+| Module                 | Content                                                                 |
+|------------------------|-------------------------------------------------------------------------|
+| `tracker-api`          | OpenAPI spec (API first) and the Spring interfaces generated from it    |
+| `events`               | Event records shared by publisher and consumer                         |
+| `tracker-service`      | Persons, products, consumptions, payments, balance; publishes events   |
+| `notification-service` | Consumes events and stores notifications (in progress)                  |
+
+Inside `tracker-service` the code is organized by feature (`person`, `product`, `consumption`, `payment`, `balance`, `messaging`), each with controller, service, repository and entity.
+
+### Booking a drink
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as ConsumptionService
+    participant DB as PostgreSQL
+    participant R as EventRelay
+    participant MQ as RabbitMQ
+    C->>S: POST /persons/1/consumptions
+    S->>DB: insert consumption (price snapshot)
+    S->>DB: sum payments and consumptions
+    S-->>R: CoffeeConsumed (and BalanceLow if the threshold was crossed)
+    S->>DB: commit
+    R->>MQ: send events, only after the commit
+    S->>C: 201 Created
+```
+
+### Events
+
+All events go to the topic exchange `coffee.events`; consumers bind their own queues by routing key.
+
+| Event                  | Routing key        | When                                              |
+|------------------------|--------------------|---------------------------------------------------|
+| `CoffeeConsumedEvent`  | `coffee.consumed`  | a drink was booked                                |
+| `PaymentReceivedEvent` | `payment.received` | money was paid in                                 |
+| `BalanceLowEvent`      | `balance.low`      | a booking took the balance below the threshold    |
+
+## Tech stack
+
+Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers.
+
+## Running locally
+
+```bash
+docker compose up -d          # PostgreSQL on 5432, RabbitMQ on 5673 (management UI on 15673)
+mvn clean verify              # build, unit and integration tests (needs Docker)
+java -jar tracker-service/target/tracker-service-0.1.0-SNAPSHOT.jar
+```
+
+- Swagger UI: http://localhost:8100/swagger-ui.html
+- Health: http://localhost:8100/actuator/health
+- RabbitMQ management: http://localhost:15673 (user `coffee`, password `coffee`)
+- Postman collection: [docs/postman/coffee-tracker.postman_collection.json](docs/postman/coffee-tracker.postman_collection.json)
