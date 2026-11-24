@@ -82,6 +82,8 @@ mvn clean verify              # build, unit and integration tests (needs Docker)
 java -jar tracker-service/target/tracker-service-0.1.0-SNAPSHOT.jar
 ```
 
+Without an active profile the tracker starts with the profile `local`, which adds sample data to an empty database: Anna with credit, Ben just above the warning threshold, Carla deactivated.
+
 - Swagger UI: http://localhost:8100/swagger-ui.html
 - Health: http://localhost:8100/actuator/health
 - RabbitMQ management: http://localhost:15673 (user `coffee`, password `coffee`)

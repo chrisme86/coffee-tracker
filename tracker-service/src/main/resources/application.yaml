@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: tracker-service
+  profiles:
+    # used when no profile is active: local adds sample data (application-local.yaml)
+    default: local
   datasource:
     url: jdbc:postgresql://localhost:5432/tracker
     username: coffee

@@ -1,0 +1,5 @@
+# local development: default profile when none is set (see application.yaml)
+spring:
+  flyway:
+    # schema migrations plus sample data
+    locations: classpath:db/migration,classpath:db/seed
