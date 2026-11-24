@@ -51,11 +51,13 @@ public class PersonService {
         if (!this.personRepository.existsById(id)) throw new NotFoundException("Person", id);
     }
 
-    // for bookings: 404 if unknown, 409 if deactivated
-    public void requireActive(final long id) {
-        if (!find(id).isActive()) {
+    // for bookings: 404 if unknown, 409 if deactivated; returns the person for callers that need the name
+    public PersonDto requireActive(final long id) {
+        final var person = find(id);
+        if (!person.isActive()) {
             throw new PersonInactiveException(id);
         }
+        return toDto(person);
     }
 
     private Person find(final long id) {

@@ -26,4 +26,9 @@ public class BalanceService {
         final var consumed = this.consumptionRepository.sumPriceCentsByPersonId(personId);
         return new BalanceDto(personId, paid, consumed, paid - consumed);
     }
+
+    // only the balance, for callers that already checked the person
+    public long balanceCents(final long personId) {
+        return this.paymentRepository.sumAmountCentsByPersonId(personId) - this.consumptionRepository.sumPriceCentsByPersonId(personId);
+    }
 }

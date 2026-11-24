@@ -19,6 +19,11 @@
             <groupId>com.cmiethling.coffeetracker</groupId>
             <artifactId>tracker-api</artifactId>
         </dependency>
+        <!-- event records sent to RabbitMQ -->
+        <dependency>
+            <groupId>com.cmiethling.coffeetracker</groupId>
+            <artifactId>events</artifactId>
+        </dependency>
 
         <!-- REST and health endpoints -->
         <dependency>
@@ -68,6 +73,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

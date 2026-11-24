@@ -2,12 +2,15 @@ package com.cmiethling.coffeetracker.tracker;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.context.annotation.Bean;
 
 import java.time.Clock;
 import java.time.Duration;
 
 @SpringBootApplication
+// registers @ConfigurationProperties records like BalanceProperties
+@ConfigurationPropertiesScan
 public class TrackerServiceApplication {
 
     public static void main(final String[] args) {

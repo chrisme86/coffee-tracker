@@ -1,8 +1,10 @@
 package com.cmiethling.coffeetracker.tracker.payment;
 
 import com.cmiethling.coffeetracker.api.model.PaymentDto;
+import com.cmiethling.coffeetracker.events.PaymentReceivedEvent;
 import com.cmiethling.coffeetracker.tracker.person.PersonService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,9 @@ public class PaymentService {
 
     private final PersonService personService;
 
+    // events go to the EventRelay, which sends them after the commit
+    private final ApplicationEventPublisher events;
+
     // injected instead of Instant.now(), so tests can fix the time
     private final Clock clock;
 
@@ -31,7 +36,9 @@ public class PaymentService {
     @Transactional
     public PaymentDto book(final long personId, final int amountCents) {
         this.personService.requireActive(personId);
-        return toDto(this.paymentRepository.save(new Payment(personId, amountCents, this.clock.instant())));
+        final var payment = this.paymentRepository.save(new Payment(personId, amountCents, this.clock.instant()));
+        this.events.publishEvent(new PaymentReceivedEvent(Objects.requireNonNull(payment.getId()), personId, payment.getAmountCents(), payment.getPaidAt()));
+        return toDto(payment);
     }
 
     private static PaymentDto toDto(final Payment payment) {

@@ -49,6 +49,7 @@
     <!-- all modules are built with this reactor -->
     <modules>
         <module>tracker-api</module>
+        <module>events</module>
         <module>tracker-service</module>
         <module>notification-service</module>
     </modules>
@@ -59,6 +60,11 @@
             <dependency>
                 <groupId>com.cmiethling.coffeetracker</groupId>
                 <artifactId>tracker-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cmiethling.coffeetracker</groupId>
+                <artifactId>events</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
