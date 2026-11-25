@@ -89,21 +89,10 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!-- sets the property org.mockito:mockito-core:jar to the path of the Mockito jar -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>${test.jvm.args}</argLine>
-                </configuration>
-            </plugin>
-            <!-- runs *IT classes in "mvn verify", unit tests stay fast in "mvn package" -->
+            <!-- runs *IT classes in "mvn verify", unit tests stay fast in "mvn package"; configured in the parent -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <configuration>
-                    <argLine>${test.jvm.args}</argLine>
-                </configuration>
             </plugin>
         </plugins>
     </build>

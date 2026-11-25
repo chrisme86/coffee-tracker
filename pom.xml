@@ -108,6 +108,22 @@
                         </excludes>
                     </configuration>
                 </plugin>
+                <!-- unit tests (*Test) in all modules, with the Mockito agent -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <argLine>${test.jvm.args}</argLine>
+                    </configuration>
+                </plugin>
+                <!-- integration tests (*IT) in "mvn verify", only in modules that declare the plugin -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <argLine>${test.jvm.args}</argLine>
+                    </configuration>
+                </plugin>
                 <plugin>
                     <groupId>org.openapitools</groupId>
                     <artifactId>openapi-generator-maven-plugin</artifactId>

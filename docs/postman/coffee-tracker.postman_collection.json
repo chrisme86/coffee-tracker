@@ -11,12 +11,16 @@
       "value": "http://localhost:8100"
     },
     {
+      "key": "notificationUrl",
+      "value": "http://localhost:8101"
+    },
+    {
       "key": "personId",
-      "value": "1"
+      "value": "2"
     },
     {
       "key": "productId",
-      "value": "1"
+      "value": "3"
     }
   ],
   "item": [
@@ -847,6 +851,73 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"active\", () => pm.expect(pm.response.json().active).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7 Notifications",
+      "description": "notification-service (port 8101): notifications created from the events of the tracker. Run after folder 4, the payment there creates a PAYMENT_RECEIVED notification.",
+      "item": [
+        {
+          "name": "Notifications of person",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notificationUrl}}/notifications?personId={{personId}}",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "personId",
+                  "value": "{{personId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"thank you for the payment of folder 4\", () => pm.expect(pm.response.json().map(n => n.type)).to.include(\"PAYMENT_RECEIVED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notificationUrl}}/notifications",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }

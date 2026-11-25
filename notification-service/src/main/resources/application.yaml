@@ -13,12 +13,24 @@ spring:
   jpa:
     # no lazy loading in the web layer, DB access stays in services
     open-in-view: false
+    hibernate:
+      # Flyway owns the schema, Hibernate only checks that the entities match it
+      ddl-auto: validate
   rabbitmq:
     host: localhost
     # host port of the container, see docker-compose.yml
     port: 5673
     username: coffee
     password: coffee
+    listener:
+      simple:
+        # a failed message is not put back into the queue (endless loop), but goes to the dead letter queue
+        default-requeue-rejected: false
+        retry:
+          # first a few attempts in the listener, for short outages like a database restart
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
 management:
   endpoint:
     health:

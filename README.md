@@ -38,7 +38,7 @@ flowchart LR
 | `tracker-api`          | OpenAPI spec (API first) and the Spring interfaces generated from it    |
 | `events`               | Event records shared by publisher and consumer                         |
 | `tracker-service`      | Persons, products, consumptions, payments, balance; publishes events   |
-| `notification-service` | Consumes events and stores notifications (in progress)                  |
+| `notification-service` | Consumes events and stores notifications, failed messages go to a DLQ   |
 
 Inside `tracker-service` the code is organized by feature (`person`, `product`, `consumption`, `payment`, `balance`, `messaging`), each with controller, service, repository and entity.
 
@@ -62,7 +62,7 @@ sequenceDiagram
 
 ### Events
 
-All events go to the topic exchange `coffee.events`; consumers bind their own queues by routing key.
+All events go to the topic exchange `coffee.events`; consumers bind their own queues by routing key. The notification service binds its queue `notification` to `balance.low` and `payment.received`. A message that still fails after three attempts goes to `notification.dlq`.
 
 | Event                  | Routing key        | When                                              |
 |------------------------|--------------------|---------------------------------------------------|
@@ -80,11 +80,13 @@ Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, Open
 docker compose up -d          # PostgreSQL on 5432, RabbitMQ on 5673 (management UI on 15673)
 mvn clean verify              # build, unit and integration tests (needs Docker)
 java -jar tracker-service/target/tracker-service-0.1.0-SNAPSHOT.jar
+java -jar notification-service/target/notification-service-0.1.0-SNAPSHOT.jar
 ```
 
 Without an active profile the tracker starts with the profile `local`, which adds sample data to an empty database: Anna with credit, Ben just above the warning threshold, Carla deactivated.
 
 - Swagger UI: http://localhost:8100/swagger-ui.html
-- Health: http://localhost:8100/actuator/health
+- Health: http://localhost:8100/actuator/health and http://localhost:8101/actuator/health
+- Notifications: http://localhost:8101/notifications (optionally `?personId=2`)
 - RabbitMQ management: http://localhost:15673 (user `coffee`, password `coffee`)
 - Postman collection: [docs/postman/coffee-tracker.postman_collection.json](docs/postman/coffee-tracker.postman_collection.json)
