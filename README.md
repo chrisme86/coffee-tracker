@@ -1,5 +1,7 @@
 # Coffee Tracker
 
+[![CI](https://github.com/chrisme86/coffee-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisme86/coffee-tracker/actions/workflows/ci.yml)
+
 Backend for an office coffee fund: people take drinks, pay money into a shared cash box, and the service keeps track of who owes what.
 
 ## The idea
