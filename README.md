@@ -72,7 +72,12 @@ All events go to the topic exchange `coffee.events`; consumers bind their own qu
 
 ## Tech stack
 
-Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers.
+Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, GitHub Actions.
+
+## Build and CI
+
+- `Dockerfile` (one for both services, `--build-arg SERVICE=...`): Maven build stage, then a JRE-only image with the Spring Boot jar extracted into layers, running as a non-root user.
+- `.github/workflows/ci.yml`: on every push to `main` and every pull request, `mvn verify` with all unit and integration tests (Testcontainers on the runner's Docker), then both images are built.
 
 ## Running locally
 
@@ -82,6 +87,14 @@ mvn clean verify              # build, unit and integration tests (needs Docker)
 java -jar tracker-service/target/tracker-service-0.1.0-SNAPSHOT.jar
 java -jar notification-service/target/notification-service-0.1.0-SNAPSHOT.jar
 ```
+
+Or everything in Docker, without a local JDK or Maven:
+
+```bash
+docker compose --profile app up -d --build   # PostgreSQL, RabbitMQ and both services
+```
+
+Plain `docker compose up -d` still starts only PostgreSQL and RabbitMQ, so the services can run in the IDE.
 
 Without an active profile the tracker starts with the profile `local`, which adds sample data to an empty database: Anna with credit, Ben just above the warning threshold, Carla deactivated.
 

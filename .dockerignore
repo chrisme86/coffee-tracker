@@ -1,0 +1,8 @@
+# only sources go into the build context
+**/target/
+.git/
+.github/
+.idea/
+*.iml
+notes/
+docs/

@@ -32,5 +32,59 @@ services:
       interval: 5s
       retries: 10
 
+  tracker-service:
+    build:
+      context: .
+      args:
+        SERVICE: tracker-service
+    # only with "docker compose --profile app up", so that "docker compose up" still starts just the infrastructure
+    profiles: [ app ]
+    environment:
+      # container names instead of localhost, container ports instead of host ports
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tracker
+      SPRING_RABBITMQ_HOST: rabbitmq
+      # inside the compose network amqp://rabbitmq:5672, from the host amqp://localhost:5673 (see rabbitmq ports)
+      SPRING_RABBITMQ_PORT: 5672
+    ports:
+      - "8100:8100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # wget is part of the alpine base image, curl is not
+      test: [ "CMD", "wget", "-qO-", "http://localhost:8100/actuator/health" ]
+      interval: 10s
+      start_period: 30s
+      retries: 5
+
+  notification-service:
+    build:
+      context: .
+      args:
+        SERVICE: notification-service
+    # only with "docker compose --profile app up", so that "docker compose up" still starts just the infrastructure
+    profiles: [ app ]
+    environment:
+      # container names instead of localhost, container ports instead of host ports
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification
+      SPRING_RABBITMQ_HOST: rabbitmq
+      # inside the compose network amqp://rabbitmq:5672, from the host amqp://localhost:5673 (see rabbitmq ports)
+      SPRING_RABBITMQ_PORT: 5672
+    ports:
+      - "8101:8101"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # wget is part of the alpine base image, curl is not
+      test: [ "CMD", "wget", "-qO-", "http://localhost:8101/actuator/health" ]
+      interval: 10s
+      start_period: 30s
+      retries: 5
+
 volumes:
   postgres-data:
