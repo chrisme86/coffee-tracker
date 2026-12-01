@@ -10,17 +10,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.util.Objects;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 // what really arrives in RabbitMQ: the test binds its own queue to the exchange, like a consumer would
+// events go through the outbox, the OutboxPublisher sends them within the poll interval (100ms in application-test.yaml)
 class EventsIT extends ApiIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = 5000;
@@ -33,6 +41,12 @@ class EventsIT extends ApiIntegrationTest {
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
+    private JsonMapper jsonMapper;
 
     @BeforeEach
     void bindQueue() {
@@ -81,15 +95,31 @@ class EventsIT extends ApiIntegrationTest {
 
         assertThat(book(person, product)).isEqualTo(HttpStatus.CONFLICT);
 
-        assertThat(this.rabbitTemplate.receiveAndConvert(QUEUE, 1000)).isNull();
+        assertThat(this.rabbitTemplate.receive(QUEUE, 1000)).isNull();
+    }
+
+    // the message id is the event id from the outbox row, which is marked as sent after RabbitMQ confirmed it
+    @Test
+    void sentEventCarriesItsOutboxIdAndIsMarkedPublished() {
+        final var person = createPerson("Kai");
+
+        postJson("/persons/" + person + "/payments", "{\"amountCents\":300}").exchange();
+
+        final var eventId = UUID.fromString(Objects.requireNonNull(receiveMessage().getMessageProperties().getMessageId()));
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(this.jdbcClient.sql("SELECT count(*) FROM outbox_event WHERE event_id = ? AND published_at IS NOT NULL")
+                .param(eventId).query(Long.class).single()).isEqualTo(1));
     }
 
     private HttpStatus book(final long person, final long product) {
         return HttpStatus.valueOf(postJson("/persons/" + person + "/consumptions", "{\"productId\":" + product + "}").exchange().getResponse().getStatus());
     }
 
-    // waits for the next message, converted back into the event record by the JSON converter
+    // waits for the next message, converted back into the event record like the converter of a consumer does
     private Object receive() {
-        return Objects.requireNonNull(this.rabbitTemplate.receiveAndConvert(QUEUE, TIMEOUT_MILLIS), "no event within timeout");
+        return new JacksonJsonMessageConverter(this.jsonMapper, TrackerEvent.class.getPackageName()).fromMessage(receiveMessage());
+    }
+
+    private Message receiveMessage() {
+        return Objects.requireNonNull(this.rabbitTemplate.receive(QUEUE, TIMEOUT_MILLIS), "no event within timeout");
     }
 }

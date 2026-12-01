@@ -28,11 +28,16 @@ spring:
     port: 5673
     username: coffee
     password: coffee
-# own settings, bound to BalanceProperties
+    # RabbitMQ confirms each message, the outbox marks an event as sent only after that
+    publisher-confirm-type: simple
+# own settings, balance is bound to BalanceProperties
 coffee:
   balance:
     # a booking that takes the balance below -5.00 EUR sends a BalanceLow event
     low-threshold-cents: -500
+  outbox:
+    # how often the OutboxPublisher looks for unsent events
+    poll-interval: 500ms
 management:
   endpoint:
     health:

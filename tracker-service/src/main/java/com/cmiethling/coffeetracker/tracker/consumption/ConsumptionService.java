@@ -33,7 +33,7 @@ public class ConsumptionService {
 
     private final BalanceProperties balanceProperties;
 
-    // events go to the EventRelay, which sends them after the commit
+    // events go to the OutboxWriter, which stores them in the same transaction
     private final ApplicationEventPublisher events;
 
     // injected instead of Instant.now(), so tests can fix the time

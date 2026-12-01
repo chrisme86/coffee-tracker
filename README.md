@@ -42,7 +42,7 @@ flowchart LR
 | `tracker-service`      | Persons, products, consumptions, payments, balance; publishes events   |
 | `notification-service` | Consumes events and stores notifications, failed messages go to a DLQ   |
 
-Inside `tracker-service` the code is organized by feature (`person`, `product`, `consumption`, `payment`, `balance`, `messaging`), each with controller, service, repository and entity.
+Inside `tracker-service` the code is organized by feature (`person`, `product`, `consumption`, `payment`, `balance`, `outbox`, `messaging`), each with controller, service, repository and entity.
 
 ### Booking a drink
 
@@ -51,20 +51,28 @@ sequenceDiagram
     participant C as Client
     participant S as ConsumptionService
     participant DB as PostgreSQL
-    participant R as EventRelay
+    participant P as OutboxPublisher
     participant MQ as RabbitMQ
     C->>S: POST /persons/1/consumptions
     S->>DB: insert consumption (price snapshot)
     S->>DB: sum payments and consumptions
-    S-->>R: CoffeeConsumed (and BalanceLow if the threshold was crossed)
-    S->>DB: commit
-    R->>MQ: send events, only after the commit
+    S->>DB: insert CoffeeConsumed (and BalanceLow if the threshold was crossed) into outbox_event
+    S->>DB: commit (booking and events together)
     S->>C: 201 Created
+    loop every 500 ms
+        P->>DB: lock pending events (FOR UPDATE SKIP LOCKED)
+        P->>MQ: send, wait for publisher confirms
+        P->>DB: mark as published
+    end
 ```
+
+The events are stored in the same transaction as the booking (transactional outbox), so a booking never exists without its events and no event is sent for a rolled back booking. If RabbitMQ is down, the events stay in the outbox and are sent once it is back.
 
 ### Events
 
 All events go to the topic exchange `coffee.events`; consumers bind their own queues by routing key. The notification service binds its queue `notification` to `balance.low` and `payment.received`. A message that still fails after three attempts goes to `notification.dlq`.
+
+Delivery is at least once: an event can arrive twice, for example when the publisher crashes between sending and marking it as published. Each message carries the outbox event id as AMQP message id, and the notification service stores processed ids in `processed_event` (idempotent consumer), so a duplicate is skipped.
 
 | Event                  | Routing key        | When                                              |
 |------------------------|--------------------|---------------------------------------------------|

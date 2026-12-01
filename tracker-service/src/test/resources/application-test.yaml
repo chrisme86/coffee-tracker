@@ -1,0 +1,5 @@
+# integration tests (@ActiveProfiles("test"))
+coffee:
+  outbox:
+    # tests wait for the events, so send them quickly
+    poll-interval: 100ms

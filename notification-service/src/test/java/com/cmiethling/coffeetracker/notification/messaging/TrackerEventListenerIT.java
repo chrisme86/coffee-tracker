@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -25,6 +26,7 @@ import static org.awaitility.Awaitility.await;
 // sends events like the tracker would and checks what the service makes of them
 // the listener works in its own thread, so the tests wait for the result instead of checking right away
 // each test uses its own person id, so the tests don't see each other's notifications
+// every message carries a message id (the event id), as sent by the tracker outbox
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -85,6 +87,22 @@ class TrackerEventListenerIT {
                 .bodyJson().extractingPath("$[*].personId").asArray().contains(104, 105));
     }
 
+    // RabbitMQ delivers at least once: the same message id twice gives one notification
+    @Test
+    void duplicateEventIsProcessedOnce() {
+        final var event = new PaymentReceivedEvent(7, 106, 500, EVENT_TIME);
+        final var eventId = UUID.randomUUID();
+        send(PaymentReceivedEvent.ROUTING_KEY, event, eventId);
+        send(PaymentReceivedEvent.ROUTING_KEY, event, eventId);
+        // marker with its own id: when it is stored, the duplicate before it was processed too
+        send(PaymentReceivedEvent.ROUTING_KEY, new PaymentReceivedEvent(8, 106, 100, EVENT_TIME.plusSeconds(60)));
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(this.mvc.get().uri("/notifications?personId=106"))
+                .bodyJson().extractingPath("$[*].message").asArray().containsExactly(
+                        "Thank you, your payment of 1.00 EUR was received.",
+                        "Thank you, your payment of 5.00 EUR was received."));
+    }
+
     // broken JSON: conversion fails on every attempt, after the retries the message moves to the dead letter queue
     @Test
     void unreadableMessageEndsInTheDeadLetterQueue() {
@@ -100,7 +118,15 @@ class TrackerEventListenerIT {
         assertThat(new String(deadLetter.getBody(), StandardCharsets.UTF_8)).isEqualTo("{not json");
     }
 
+    // each event gets a new id, like the tracker outbox does
     private void send(final String routingKey, final TrackerEvent event) {
-        this.rabbitTemplate.convertAndSend(TrackerEvent.EXCHANGE, routingKey, event);
+        send(routingKey, event, UUID.randomUUID());
+    }
+
+    private void send(final String routingKey, final TrackerEvent event, final UUID eventId) {
+        this.rabbitTemplate.convertAndSend(TrackerEvent.EXCHANGE, routingKey, event, message -> {
+            message.getMessageProperties().setMessageId(eventId.toString());
+            return message;
+        });
     }
 }
