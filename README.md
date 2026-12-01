@@ -66,7 +66,7 @@ sequenceDiagram
     end
 ```
 
-The events are stored in the same transaction as the booking (transactional outbox), so a booking never exists without its events and no event is sent for a rolled back booking. If RabbitMQ is down, the events stay in the outbox and are sent once it is back.
+The events are stored in the same transaction as the booking (transactional outbox), so a booking never exists without its events and no event is sent for a rolled back booking. If RabbitMQ is down, the events stay in the outbox and are sent once it is back; the gauge `outbox.pending` shows how many are waiting.
 
 ### Events
 
@@ -110,6 +110,7 @@ Without an active profile the tracker starts with the profile `local`, which add
 
 - Swagger UI: http://localhost:8100/swagger-ui.html
 - Health: http://localhost:8100/actuator/health and http://localhost:8101/actuator/health
+- Outbox backlog (events not yet sent to RabbitMQ): http://localhost:8100/actuator/metrics/outbox.pending
 - Notifications: http://localhost:8101/notifications (optionally `?personId=2`)
 - RabbitMQ management: http://localhost:15673 (user `coffee`, password `coffee`)
 - Postman collection: [docs/postman/coffee-tracker.postman_collection.json](docs/postman/coffee-tracker.postman_collection.json)

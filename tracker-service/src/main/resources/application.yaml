@@ -39,6 +39,11 @@ coffee:
     # how often the OutboxPublisher looks for unsent events
     poll-interval: 500ms
 management:
+  endpoints:
+    web:
+      exposure:
+        # metrics: eg. /actuator/metrics/outbox.pending
+        include: health,metrics
   endpoint:
     health:
       # shows the db and rabbit components in /actuator/health
