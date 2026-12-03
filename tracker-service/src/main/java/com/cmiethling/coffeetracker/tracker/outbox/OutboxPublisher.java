@@ -49,6 +49,7 @@ public class OutboxPublisher {
         }
         final var now = this.clock.instant();
         pending.forEach(event -> event.markPublished(now));
+        log.debug("Sent {} outbox events", pending.size());
     }
 
     // one channel for the batch; waits until RabbitMQ confirmed all messages (publisher confirms)

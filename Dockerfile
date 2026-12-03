@@ -17,8 +17,9 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 # runtime stage: only a JRE and the extracted jar
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
-USER app
+# fixed numeric id: Kubernetes can only check runAsNonRoot with a number; above 10000 it matches no user of the host
+RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+USER 10001:10001
 WORKDIR /application
 # layers ordered from rarely to often changed, so a code change only replaces the last layer
 COPY --from=build /build/extracted/dependencies/ ./

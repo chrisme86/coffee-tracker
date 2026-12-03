@@ -1,0 +1,11 @@
+# everything at once: kubectl apply -k k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: coffee
+resources:
+  - namespace.yaml
+  - config.yaml
+  - postgres.yaml
+  - rabbitmq.yaml
+  - tracker-service.yaml
+  - notification-service.yaml

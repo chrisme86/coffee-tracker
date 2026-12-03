@@ -1,0 +1,17 @@
+# not secret: where the infrastructure is, host names are the names of the Kubernetes services
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coffee-config
+data:
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_PORT: "5672"
+---
+# demo credentials; a real cluster gets them from a secret store, not from git
+apiVersion: v1
+kind: Secret
+metadata:
+  name: coffee-credentials
+stringData:
+  username: coffee
+  password: coffee

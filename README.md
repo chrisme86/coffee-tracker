@@ -15,12 +15,12 @@ Many offices have a coffee machine paid for by everyone. Instead of a tally shee
 
 A negative balance means the person owes money to the fund, a positive one is credit.
 
-| Booking            | Amount    | Balance afterwards |
-|--------------------|-----------|--------------------|
-| Payment            | +10.00    | 10.00              |
-| Cappuccino         | -0.60     | 9.40               |
-| 17 more cappuccini | -10.20    | -0.80              |
-| more drinks ...    |           | below -5.00: warning |
+| Booking            | Amount | Balance afterwards   |
+|--------------------|--------|----------------------|
+| Payment            | +10.00 | 10.00                |
+| Cappuccino         | -0.60  | 9.40                 |
+| 17 more cappuccini | -10.20 | -0.80                |
+| more drinks ...    |        | below -5.00: warning |
 
 When a booking takes the balance below a threshold (default -5.00 EUR), the tracker sends a `BalanceLow` event, and the notification service reminds the person to pay.
 
@@ -35,12 +35,12 @@ flowchart LR
     N --> NDB[(PostgreSQL<br>notification)]
 ```
 
-| Module                 | Content                                                                 |
-|------------------------|-------------------------------------------------------------------------|
-| `tracker-api`          | OpenAPI spec (API first) and the Spring interfaces generated from it    |
-| `events`               | Event records shared by publisher and consumer                         |
-| `tracker-service`      | Persons, products, consumptions, payments, balance; publishes events   |
-| `notification-service` | Consumes events and stores notifications, failed messages go to a DLQ   |
+| Module                 | Content                                                               |
+|------------------------|-----------------------------------------------------------------------|
+| `tracker-api`          | OpenAPI spec (API first) and the Spring interfaces generated from it  |
+| `events`               | Event records shared by publisher and consumer                        |
+| `tracker-service`      | Persons, products, consumptions, payments, balance; publishes events  |
+| `notification-service` | Consumes events and stores notifications, failed messages go to a DLQ |
 
 Inside `tracker-service` the code is organized by feature (`person`, `product`, `consumption`, `payment`, `balance`, `outbox`, `messaging`), each with controller, service, repository and entity.
 
@@ -53,19 +53,19 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant P as OutboxPublisher
     participant MQ as RabbitMQ
-    C->>S: POST /persons/1/consumptions
-    S->>DB: insert consumption (price snapshot)
-    S->>DB: insert CoffeeConsumed into outbox_event
-    S->>DB: query the sums of payments and consumptions (balance)
+    C ->> S: POST /persons/1/consumptions
+    S ->> DB: insert consumption (price snapshot)
+    S ->> DB: insert CoffeeConsumed into outbox_event
+    S ->> DB: query the sums of payments and consumptions (balance)
     opt booking crossed the threshold
-        S->>DB: insert BalanceLow into outbox_event
+        S ->> DB: insert BalanceLow into outbox_event
     end
-    S->>DB: commit (booking and events together)
-    S->>C: 201 Created
+    S ->> DB: commit (booking and events together)
+    S ->> C: 201 Created
     loop every 500 ms
-        P->>DB: lock pending events (FOR UPDATE SKIP LOCKED)
-        P->>MQ: send, wait for publisher confirms
-        P->>DB: mark as published
+        P ->> DB: lock pending events (FOR UPDATE SKIP LOCKED)
+        P ->> MQ: send, wait for publisher confirms
+        P ->> DB: mark as published
     end
 ```
 
@@ -77,11 +77,11 @@ All events go to the topic exchange `coffee.events`; consumers bind their own qu
 
 Delivery is at least once: an event can arrive twice, for example when the publisher crashes between sending and marking it as published. Each message carries the outbox event id as AMQP message id, and the notification service stores processed ids in `processed_event` (idempotent consumer), so a duplicate is skipped.
 
-| Event                  | Routing key        | When                                              |
-|------------------------|--------------------|---------------------------------------------------|
-| `CoffeeConsumedEvent`  | `coffee.consumed`  | a drink was booked                                |
-| `PaymentReceivedEvent` | `payment.received` | money was paid in                                 |
-| `BalanceLowEvent`      | `balance.low`      | a booking took the balance below the threshold    |
+| Event                  | Routing key        | When                                           |
+|------------------------|--------------------|------------------------------------------------|
+| `CoffeeConsumedEvent`  | `coffee.consumed`  | a drink was booked                             |
+| `PaymentReceivedEvent` | `payment.received` | money was paid in                              |
+| `BalanceLowEvent`      | `balance.low`      | a booking took the balance below the threshold |
 
 ## Design decisions
 
@@ -102,7 +102,7 @@ Unit tests (`*Test`) use Mockito and a fixed clock. Integration tests (`*IT`) ru
 
 ## Tech stack
 
-Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, GitHub Actions.
+Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, Kubernetes, GitHub Actions.
 
 ## Build and CI
 
@@ -134,3 +134,21 @@ Without an active profile the tracker starts with the profile `local`, which add
 - Notifications: http://localhost:8101/notifications (optionally `?personId=2`)
 - RabbitMQ management: http://localhost:15673 (user `coffee`, password `coffee`)
 - Postman collection: [docs/postman/coffee-tracker.postman_collection.json](docs/postman/coffee-tracker.postman_collection.json)
+
+## Running on Kubernetes
+
+Plain manifests with Kustomize in `k8s/`, for a local [kind](https://kind.sigs.k8s.io) cluster: three tracker pods, two notification pods, PostgreSQL and RabbitMQ as StatefulSets with their own volumes.
+
+```bash
+kind create cluster --config k8s/kind-cluster.yaml
+docker compose --profile app build
+kind load docker-image coffee-tracker-tracker-service:latest coffee-tracker-notification-service:latest --name coffee
+kubectl apply -k k8s
+kubectl -n coffee get pods -w
+```
+
+Tracker: http://localhost:9100, notifications: http://localhost:9101/notifications. Delete everything with `kind delete cluster --name coffee`.
+
+Every tracker pod runs its own outbox publisher; `FOR UPDATE SKIP LOCKED` lets them share the pending events instead of sending them twice. The readiness probe does not depend on RabbitMQ, so bookings still work while it is down. `outbox.pending` is read from the shared database, every pod reports the same value (take the maximum, not the sum).
+
+The credentials in `k8s/config.yaml` are for the demo only, and PostgreSQL and RabbitMQ run as single instances.
