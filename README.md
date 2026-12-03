@@ -55,8 +55,11 @@ sequenceDiagram
     participant MQ as RabbitMQ
     C->>S: POST /persons/1/consumptions
     S->>DB: insert consumption (price snapshot)
-    S->>DB: sum payments and consumptions
-    S->>DB: insert CoffeeConsumed (and BalanceLow if the threshold was crossed) into outbox_event
+    S->>DB: insert CoffeeConsumed into outbox_event
+    S->>DB: query the sums of payments and consumptions (balance)
+    opt booking crossed the threshold
+        S->>DB: insert BalanceLow into outbox_event
+    end
     S->>DB: commit (booking and events together)
     S->>C: 201 Created
     loop every 500 ms
@@ -80,6 +83,23 @@ Delivery is at least once: an event can arrive twice, for example when the publi
 | `PaymentReceivedEvent` | `payment.received` | money was paid in                                 |
 | `BalanceLowEvent`      | `balance.low`      | a booking took the balance below the threshold    |
 
+## Design decisions
+
+- **API first:** the OpenAPI spec is written by hand, the Spring interfaces and DTOs are generated from it, so code and contract can't drift apart.
+- **Balance is computed, not stored:** no second value that could contradict the bookings.
+- **Price snapshot in the consumption:** a price change never alters old bookings. Amounts are integer cents.
+- **Persons are deactivated, not deleted:** their bookings stay valid, new ones are rejected with 409.
+- **One database per service:** the notification service only knows what it learns from events.
+- **Events describe what happened, not who needs it:** `coffee.consumed` has no consumer yet, a new one only has to bind a queue.
+- **Transactional outbox and idempotent consumer:** see [Events](#events); no event is lost, duplicates are skipped.
+- **Null safety at compile time:** JSpecify annotations, checked by NullAway, which fails the build.
+
+Left out on purpose: authentication, a frontend, cleanup of old rows in `outbox_event` and `processed_event`, backoff while RabbitMQ is down.
+
+## Tests
+
+Unit tests (`*Test`) use Mockito and a fixed clock. Integration tests (`*IT`) run the whole application against real PostgreSQL and RabbitMQ containers (Testcontainers), including duplicate delivery, the dead letter queue and what really arrives in RabbitMQ.
+
 ## Tech stack
 
 Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, GitHub Actions.
@@ -93,7 +113,7 @@ Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, Open
 
 ```bash
 docker compose up -d          # PostgreSQL on 5432, RabbitMQ on 5673 (management UI on 15673)
-mvn clean verify              # build, unit and integration tests (needs Docker)
+mvn clean verify              # build, unit and integration tests (needs Docker and JDK 21)
 java -jar tracker-service/target/tracker-service-0.1.0-SNAPSHOT.jar
 java -jar notification-service/target/notification-service-0.1.0-SNAPSHOT.jar
 ```
