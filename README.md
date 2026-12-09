@@ -144,10 +144,12 @@ kind create cluster --config k8s/kind-cluster.yaml
 docker compose --profile app build
 kind load docker-image coffee-tracker-tracker-service:latest coffee-tracker-notification-service:latest --name coffee
 kubectl apply -k k8s
-kubectl -n coffee get pods -w
+kubectl -n coffee wait --for=condition=Ready pod --all --timeout=5m
 ```
 
 Tracker: http://localhost:9100, notifications: http://localhost:9101/notifications. Delete everything with `kind delete cluster --name coffee`.
+
+For Postman, import [docs/postman/kind.postman_environment.json](docs/postman/kind.postman_environment.json) and select the environment `kind`: it points `baseUrl` and `notificationUrl` to the cluster ports. Without an environment, the collection uses 8100 and 8101.
 
 Every tracker pod runs its own outbox publisher; `FOR UPDATE SKIP LOCKED` lets them share the pending events instead of sending them twice. The readiness probe does not depend on RabbitMQ, so bookings still work while it is down. `outbox.pending` is read from the shared database, every pod reports the same value (take the maximum, not the sum).
 
