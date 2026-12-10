@@ -20,3 +20,6 @@ target/
 
 # OS
 .DS_Store
+
+# compose settings of a local checkout (written by aws/deploy.sh on the VM)
+.env

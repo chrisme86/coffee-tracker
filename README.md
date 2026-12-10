@@ -102,7 +102,7 @@ Unit tests (`*Test`) use Mockito and a fixed clock. Integration tests (`*IT`) ru
 
 ## Tech stack
 
-Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, Kubernetes, GitHub Actions.
+Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, OpenAPI Generator, springdoc, JSpecify with NullAway, Lombok, JUnit 5, Mockito, Testcontainers, Docker, Kubernetes, AWS EC2 with Systems Manager, GitHub Actions.
 
 ## Build and CI
 
@@ -149,8 +149,46 @@ kubectl -n coffee wait --for=condition=Ready pod --all --timeout=5m
 
 Tracker: http://localhost:9100, notifications: http://localhost:9101/notifications. Delete everything with `kind delete cluster --name coffee`.
 
-For Postman, import [docs/postman/kind.postman_environment.json](docs/postman/kind.postman_environment.json) and select the environment `kind`: it points `baseUrl` and `notificationUrl` to the cluster ports. Without an environment, the collection uses 8100 and 8101.
+For Postman, import [docs/postman/kind.postman_environment.json](docs/postman/kind.postman_environment.json) and select the environment `Coffee Tracker - kind`: it points `baseUrl` and `notificationUrl` to the cluster ports. Without an environment, the collection uses 8100 and 8101.
 
 Every tracker pod runs its own outbox publisher; `FOR UPDATE SKIP LOCKED` lets them share the pending events instead of sending them twice. The readiness probe does not depend on RabbitMQ, so bookings still work while it is down. `outbox.pending` is read from the shared database, every pod reports the same value (take the maximum, not the sum).
 
 The credentials in `k8s/config.yaml` are for the demo only, and PostgreSQL and RabbitMQ run as single instances.
+
+## Running on AWS
+
+The same Compose setup runs on an EC2 instance that has no inbound port at all. Access goes through [AWS Systems Manager Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html), SSH runs inside that channel and carries the port forwarding. The images are built on the instance.
+
+Prerequisites:
+
+- EC2 instance with Ubuntu and at least 4 GB RAM (the Maven build runs there), a security group without inbound rules, and an SSH key pair
+- [instance profile](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html) with the policy `AmazonSSMManagedInstanceCore` (the SSM agent is preinstalled on Ubuntu images)
+- [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) with the Compose plugin on the instance, the user `ubuntu` in the group `docker`
+- on the own computer: AWS CLI v2, the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html), credentials that may [start SSH sessions](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-enable-ssh-connections.html) on the instance
+
+SSH host entry in `~/.ssh/config` (instance ID as host name, there is no public SSH port):
+
+```
+Host coffee-vm
+    HostName <INSTANCE_ID>
+    User ubuntu
+    IdentityFile ~/.ssh/<KEY_FILE>
+    ProxyCommand aws ssm start-session --region <REGION> --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p
+    LocalForward 8200 localhost:8100
+    LocalForward 8201 localhost:8101
+```
+
+Start, deploy, stop:
+
+```bash
+aws ec2 start-instances --instance-ids <INSTANCE_ID>
+ssh coffee-vm      # keep this session open, it holds the tunnel
+aws/deploy.sh      # second terminal: clone or pull on the instance, build the images, restart changed containers
+aws ec2 stop-instances --instance-ids <INSTANCE_ID>
+```
+
+`deploy.sh` uses the host `coffee-vm`, another one with `SSH_HOST=<host> aws/deploy.sh`. The first run takes a few minutes because Maven downloads all dependencies.
+
+While the SSH session is open: tracker at http://localhost:8200, notifications at http://localhost:8201/notifications. For Postman, import [docs/postman/aws.postman_environment.json](docs/postman/aws.postman_environment.json) and select the environment `Coffee Tracker - aws`.
+
+[`docker-compose.aws.yml`](docker-compose.aws.yml) adds what the instance needs on top of `docker-compose.yml`: ports bound to `127.0.0.1` only, `restart: unless-stopped` so the stack comes back after a restart of the instance, and memory limits so the stack fits next to other workloads. The deploy script writes a `.env` there, so plain `docker compose ps` or `docker compose logs` uses both files.

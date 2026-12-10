@@ -1,0 +1,28 @@
+# Additions for the AWS VM: docker compose -f docker-compose.yml -f docker-compose.aws.yml --profile app up -d
+# Ports only on 127.0.0.1 of the VM, reached through the SSH tunnel; memory limits because other containers share the VM.
+services:
+  postgres:
+    restart: unless-stopped
+    mem_limit: 512m
+    ports: !override
+      - "127.0.0.1:5432:5432"
+
+  rabbitmq:
+    restart: unless-stopped
+    mem_limit: 512m
+    ports: !override
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+
+  tracker-service:
+    restart: unless-stopped
+    # the JVM takes 75 % of this as heap (MaxRAMPercentage in the Dockerfile)
+    mem_limit: 768m
+    ports: !override
+      - "127.0.0.1:8100:8100"
+
+  notification-service:
+    restart: unless-stopped
+    mem_limit: 512m
+    ports: !override
+      - "127.0.0.1:8101:8101"
