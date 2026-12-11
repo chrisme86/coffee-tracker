@@ -1,4 +1,5 @@
 # Additions for the AWS VM: docker compose -f docker-compose.yml -f docker-compose.aws.yml --profile app up -d
+# The services use the images from the GitHub Container Registry, built and pushed by CI.
 # Ports only on 127.0.0.1 of the VM, reached through the SSH tunnel; memory limits because other containers share the VM.
 services:
   postgres:
@@ -15,6 +16,9 @@ services:
       - "127.0.0.1:15673:15672"
 
   tracker-service:
+    # tested image from CI instead of a build on the VM; IMAGE_TAG is a short commit SHA or latest
+    image: ghcr.io/chrisme86/coffee-tracker-tracker-service:${IMAGE_TAG:-latest}
+    build: !reset null
     restart: unless-stopped
     # the JVM takes 75 % of this as heap (MaxRAMPercentage in the Dockerfile)
     mem_limit: 768m
@@ -22,6 +26,9 @@ services:
       - "127.0.0.1:8100:8100"
 
   notification-service:
+    # tested image from CI instead of a build on the VM; IMAGE_TAG is a short commit SHA or latest
+    image: ghcr.io/chrisme86/coffee-tracker-notification-service:${IMAGE_TAG:-latest}
+    build: !reset null
     restart: unless-stopped
     mem_limit: 512m
     ports: !override

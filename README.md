@@ -107,7 +107,7 @@ Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, Open
 ## Build and CI
 
 - `Dockerfile` (one for both services, `--build-arg SERVICE=...`): Maven build stage, then a JRE-only image with the Spring Boot jar extracted into layers, running as a non-root user.
-- `.github/workflows/ci.yml`: on every push to `main` and every pull request, `mvn verify` with all unit and integration tests (Testcontainers on the runner's Docker), then both images are built.
+- `.github/workflows/ci.yml`: on every push to `main` and every pull request, `mvn verify` with all unit and integration tests (Testcontainers on the runner's Docker). Pull requests then check that both images build. On `main`, a second job builds both images and pushes them to the GitHub Container Registry, tagged with the short commit SHA and `latest`: `ghcr.io/chrisme86/coffee-tracker-tracker-service` and `ghcr.io/chrisme86/coffee-tracker-notification-service`.
 
 ## Running locally
 
@@ -157,11 +157,11 @@ The credentials in `k8s/config.yaml` are for the demo only, and PostgreSQL and R
 
 ## Running on AWS
 
-The same Compose setup runs on an EC2 instance that has no inbound port at all. Access goes through [AWS Systems Manager Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html), SSH runs inside that channel and carries the port forwarding. The images are built on the instance.
+The same Compose setup runs on an EC2 instance that has no inbound port at all. Access goes through [AWS Systems Manager Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html), SSH runs inside that channel and carries the port forwarding. The instance runs the images that CI tested and pushed to the GitHub Container Registry, nothing is built there.
 
 Prerequisites:
 
-- EC2 instance with Ubuntu and at least 4 GB RAM (the Maven build runs there), a security group without inbound rules, and an SSH key pair
+- EC2 instance with Ubuntu and at least 4 GB RAM, a security group without inbound rules, and an SSH key pair
 - [instance profile](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html) with the policy `AmazonSSMManagedInstanceCore` (the SSM agent is preinstalled on Ubuntu images)
 - [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) with the Compose plugin on the instance, the user `ubuntu` in the group `docker`
 - on the own computer: AWS CLI v2, the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html), credentials that may [start SSH sessions](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-enable-ssh-connections.html) on the instance
@@ -183,12 +183,12 @@ Start, deploy, stop:
 ```bash
 aws ec2 start-instances --instance-ids <INSTANCE_ID>
 ssh coffee-vm      # keep this session open, it holds the tunnel
-aws/deploy.sh      # second terminal: clone or pull on the instance, build the images, restart changed containers
+aws/deploy.sh      # second terminal: pull compose files and images on the instance, restart changed containers
 aws ec2 stop-instances --instance-ids <INSTANCE_ID>
 ```
 
-`deploy.sh` uses the host `coffee-vm`, another one with `SSH_HOST=<host> aws/deploy.sh`. The first run takes a few minutes because Maven downloads all dependencies.
+`deploy.sh` deploys `latest`, `aws/deploy.sh a0067ff` deploys the images of that commit (also for a rollback). It uses the host `coffee-vm`, another one with `SSH_HOST=<host> aws/deploy.sh`.
 
 While the SSH session is open: tracker at http://localhost:8200, notifications at http://localhost:8201/notifications. For Postman, import [docs/postman/aws.postman_environment.json](docs/postman/aws.postman_environment.json) and select the environment `Coffee Tracker - aws`.
 
-[`docker-compose.aws.yml`](docker-compose.aws.yml) adds what the instance needs on top of `docker-compose.yml`: ports bound to `127.0.0.1` only, `restart: unless-stopped` so the stack comes back after a restart of the instance, and memory limits so the stack fits next to other workloads. The deploy script writes a `.env` there, so plain `docker compose ps` or `docker compose logs` uses both files.
+[`docker-compose.aws.yml`](docker-compose.aws.yml) adds what the instance needs on top of `docker-compose.yml`: the registry images instead of a local build, ports bound to `127.0.0.1` only, `restart: unless-stopped` so the stack comes back after a restart of the instance, and memory limits so the stack fits next to other workloads. The deploy script writes a `.env` there, so plain `docker compose ps`, `logs` or `up -d` uses both files and the deployed image tag.
