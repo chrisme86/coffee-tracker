@@ -1,0 +1,62 @@
+# Version updates once a month, one grouped pull request per ecosystem; security updates are enabled in the repository settings.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    # new releases are proposed only after 7 days, a compromised release is usually found by then
+    cooldown:
+      default-days: 7
+    groups:
+      maven:
+        patterns: [ "*" ]
+    ignore:
+      # a new Spring Boot major is a planned migration, not a routine update
+      - dependency-name: "org.springframework.boot:*"
+        update-types: [ "version-update:semver-major" ]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: [ "*" ]
+
+  # base images in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: [ "*" ]
+    ignore:
+      # the tag carries the Java version, a jump from 21 is a planned migration
+      - dependency-name: "eclipse-temurin"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "maven"
+        update-types: [ "version-update:semver-major" ]
+
+  # postgres and rabbitmq in docker-compose.yml
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: [ "*" ]
+    ignore:
+      # a PostgreSQL major needs a data migration (pg_upgrade or dump and restore)
+      - dependency-name: "postgres"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "rabbitmq"
+        update-types: [ "version-update:semver-major" ]

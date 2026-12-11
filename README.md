@@ -108,6 +108,7 @@ Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 18, RabbitMQ 4, Open
 
 - `Dockerfile` (one for both services, `--build-arg SERVICE=...`): Maven build stage, then a JRE-only image with the Spring Boot jar extracted into layers, running as a non-root user.
 - `.github/workflows/ci.yml`: on every push to `main` and every pull request, `mvn verify` with all unit and integration tests (Testcontainers on the runner's Docker). Pull requests then check that both images build. On `main`, a second job builds both images and pushes them to the GitHub Container Registry, tagged with the short commit SHA and `latest`: `ghcr.io/chrisme86/coffee-tracker-tracker-service` and `ghcr.io/chrisme86/coffee-tracker-notification-service`.
+- `.github/dependabot.yml`: once a month one grouped pull request each for Maven, GitHub Actions, the Dockerfile base images and the Compose images, new releases only after a 7 day cooldown. Major updates of Spring Boot, Java and PostgreSQL are left out, they are planned migrations. Security updates come at any time.
 
 ## Running locally
 
