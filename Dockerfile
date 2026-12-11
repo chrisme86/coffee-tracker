@@ -3,7 +3,7 @@
 # two stages (FROM ... twice): only the last one becomes the image, the first one only produces files for it
 
 # build stage: Maven and the full JDK, thrown away after the build
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 ARG SERVICE
 WORKDIR /build
 COPY . .
