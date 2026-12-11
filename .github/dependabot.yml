@@ -1,4 +1,5 @@
 # Version updates once a month, one grouped pull request per ecosystem; security updates are enabled in the repository settings.
+# no "docker" ecosystem: the Dockerfile tags float and get patches with every CI build, Dependabot would only propose new Java versions
 version: 2
 
 updates:
@@ -26,23 +27,6 @@ updates:
     groups:
       github-actions:
         patterns: [ "*" ]
-
-  # base images in the Dockerfile
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    groups:
-      docker:
-        patterns: [ "*" ]
-    ignore:
-      # the tag carries the Java version, a jump from 21 is a planned migration
-      - dependency-name: "eclipse-temurin"
-        update-types: [ "version-update:semver-major" ]
-      - dependency-name: "maven"
-        update-types: [ "version-update:semver-major" ]
 
   # postgres and rabbitmq in docker-compose.yml
   - package-ecosystem: docker-compose
