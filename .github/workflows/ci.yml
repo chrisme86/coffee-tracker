@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches: [ main ]
+    # no tests and no images for changes that cannot affect the build
+    paths-ignore: [ "**.md", "docs/**", ".github/dependabot.yml" ]
   pull_request:
+    paths-ignore: [ "**.md", "docs/**", ".github/dependabot.yml" ]
 
 jobs:
   build:
@@ -75,6 +78,15 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # one package version per push instead of three (image, provenance attestation, index), so the cleanup can count pushes
+          provenance: false
           # layer cache in GitHub Actions, one scope per service
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      # keeps the newest 4 versions (current one plus 3 for a rollback with deploy.sh <SHA>)
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: coffee-tracker-${{ matrix.service }}
+          package-type: container
+          min-versions-to-keep: 4
