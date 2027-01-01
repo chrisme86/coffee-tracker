@@ -13,7 +13,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
@@ -32,12 +32,12 @@
         <netty.version>4.2.22.Final</netty.version>
 
         <!-- OpenAPI -->
-        <springdoc.version>3.2.1</springdoc.version>
-        <openapi-generator.version>7.28.0</openapi-generator.version>
+        <springdoc.version>3.3.1</springdoc.version>
+        <openapi-generator.version>7.29.0</openapi-generator.version>
 
         <!-- null safety: JSpecify annotations, checked at compile time by NullAway (Error Prone plugin) -->
         <jspecify.version>1.0.1</jspecify.version>
-        <error-prone.version>2.53.0</error-prone.version>
+        <error-prone.version>2.54.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
 
         <!-- JVM options for the test JVMs of Surefire and Failsafe -->
